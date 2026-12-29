@@ -40,11 +40,6 @@ const DefaultReminderData: Partial<ReminderData> = {
 export default class ToolboxPlugin extends Plugin {
 	data!: ReminderData;
 
-	ToolboxPlugin() {
-		this.data;
-		this.loadReminderData();
-	}
-
 	async onload() {
 		await this.loadReminderData();
 
@@ -82,7 +77,7 @@ export default class ToolboxPlugin extends Plugin {
 				await this.loadReminderData();
 
 				for (const unit of this.data.reminders) {
-					this.appendToDump(unit.message);
+					await this.appendToDump(unit.message);
 				}
 
 				this.data.reminders = [];
@@ -142,7 +137,7 @@ export default class ToolboxPlugin extends Plugin {
 		});
 
 		this.registerInterval(
-			window.setInterval(() => this.checkReminders(), 1 * 60 * 1000),
+			window.setInterval(() => void this.checkReminders(), 1 * 60 * 1000),
 		);
 	}
 
@@ -153,11 +148,13 @@ export default class ToolboxPlugin extends Plugin {
 
 	async runCheck(currentDay: DateValue) {
 		await this.loadReminderData();
-		let lastDay = DateValue.parseFromString(
-			this.data.lastChecked,
-		)?.dateOnly()!;
+		let lastDay = DateValue.parseFromString(this.data.lastChecked);
 
-		if (currentDay < lastDay) {
+		if (!lastDay) {
+			throw Error('missing last day');
+		}
+
+		if (currentDay < lastDay.dateOnly()) {
 			return;
 		}
 
@@ -201,11 +198,15 @@ export default class ToolboxPlugin extends Plugin {
 	async appendToDump(input: string) {
 		const dumpFile = this.app.vault.getAbstractFileByPath('Mind/dump.md');
 
-		if (dumpFile === null) {
+		if (!dumpFile) {
 			return;
 		}
 
-		await this.app.vault.append(dumpFile as TFile, '\n' + '\n' + input);
+		if (dumpFile instanceof TFile) {
+			await this.app.vault.append(dumpFile, '\n' + '\n' + input);
+		} else {
+			throw Error('error handling dump file');
+		}
 	}
 }
 
@@ -237,9 +238,9 @@ export class DatePicker extends Modal {
 			btn
 				.setButtonText('Submit')
 				.setCta()
-				.onClick(() => {
+				.onClick(async () => {
 					this.close();
-					this.onSubmit(this.result);
+					await this.onSubmit(this.result);
 				}),
 		);
 	}

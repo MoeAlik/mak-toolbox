@@ -3,7 +3,7 @@
 	"name": "maks toolbox",
 	"version": "1.0.0",
 	"minAppVersion": "1.10.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
+	"description": "Suite of quality of life tools for workflow.",
 	"author": "Obsidian",
 	"authorUrl": "https://obsidian.md",
 	"fundingUrl": "https://obsidian.md/pricing",
