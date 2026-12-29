@@ -7,10 +7,8 @@ import {
 	Plugin,
 	DateValue,
 	Setting,
-	TFile
+	TFile,
 } from 'obsidian';
-
-// Remember to rename these classes and interfaces!
 
 interface ReminderUnit {
 	message: string;
@@ -23,11 +21,11 @@ interface ReminderData {
 }
 
 const DefaultReminderData: Partial<ReminderData> = {
-	lastChecked: new DateValue(new Date()).dateOnly()!.toString(),
-	reminders: []
-}
+	lastChecked: new DateValue(new Date()).dateOnly().toString(),
+	reminders: [],
+};
 
-export default class HelloWorldPlugin extends Plugin {
+export default class ToolboxPlugin extends Plugin {
 	data: ReminderData;
 
 	async onload() {
@@ -35,7 +33,7 @@ export default class HelloWorldPlugin extends Plugin {
 
 		const statusBarItemEl = this.addStatusBarItem();
 		statusBarItemEl.setText('mak toolbox loaded');
- 
+
 		this.addCommand({
 			id: 'status',
 			name: 'check reminder status',
@@ -45,14 +43,17 @@ export default class HelloWorldPlugin extends Plugin {
 			) => {
 				await this.loadReminderData();
 
-				let mostRecentMsg = this.data.reminders.length === 0 ? "[]" : this.data.reminders.at(-1).message;
+				let mostRecentMsg =
+					this.data.reminders.length === 0
+						? '[]'
+						: this.data.reminders.at(-1).message;
 
 				let msg = `Reminder Count: ${this.data.reminders.length}
 				Last Checked: ${this.data.lastChecked.toString()}
-				Most Recent Message: ${mostRecentMsg}`
+				Most Recent Message: ${mostRecentMsg}`;
 				new Notice(msg);
 			},
-		})
+		});
 
 		this.addCommand({
 			id: 'flush',
@@ -70,7 +71,7 @@ export default class HelloWorldPlugin extends Plugin {
 				this.data.reminders = [];
 				await this.saveReminderData();
 			},
-		})
+		});
 
 		this.addCommand({
 			id: 'remind',
@@ -79,35 +80,37 @@ export default class HelloWorldPlugin extends Plugin {
 				editor: Editor,
 				_ctx: MarkdownView | MarkdownFileInfo,
 			) => {
-
-				let payload = ""
+				let payload = '';
 				let consumeText = () => {};
-				
+
 				if (editor.somethingSelected()) {
 					payload = editor.getSelection();
 					consumeText = () => {
-						editor.replaceSelection("");
-					}
+						editor.replaceSelection('');
+					};
 				} else {
 					let current_line_number = editor.getCursor().line;
-					let current_line = editor.getLine(current_line_number)
-					let line_start = {line: current_line_number, ch: 0};
-					let line_end = {line: current_line_number, ch: current_line.length}
+					let current_line = editor.getLine(current_line_number);
+					let line_start = { line: current_line_number, ch: 0 };
+					let line_end = {
+						line: current_line_number,
+						ch: current_line.length,
+					};
 					payload = editor.getLine(current_line_number);
 
 					consumeText = () => {
-						editor.replaceRange("", line_start, line_end);
-					}
+						editor.replaceRange('', line_start, line_end);
+					};
 				}
 
-				if (payload === "") {
+				if (payload === '') {
 					return;
 				}
- 
+
 				new DatePicker(this.app, async (pickedDate) => {
 					let newUnit: ReminderUnit = {
 						message: payload,
-						targetDate: pickedDate
+						targetDate: pickedDate,
 					};
 
 					await this.loadReminderData();
@@ -117,7 +120,6 @@ export default class HelloWorldPlugin extends Plugin {
 					new Notice(`Set reminder for ${pickedDate}`);
 					consumeText();
 					await this.saveReminderData();
-
 				}).open();
 			},
 		});
@@ -134,19 +136,25 @@ export default class HelloWorldPlugin extends Plugin {
 
 	async runCheck(currentDay: DateValue) {
 		await this.loadReminderData();
-		let lastDay = DateValue.parseFromString(this.data.lastChecked)?.dateOnly()!;
+		let lastDay = DateValue.parseFromString(
+			this.data.lastChecked,
+		)?.dateOnly()!;
 
 		if (currentDay < lastDay) {
 			return;
 		}
 
-		new Notice("Checking Reminders...");
+		new Notice('Checking Reminders...');
 
 		let newList: ReminderUnit[] = [];
 
 		for (const unit of this.data.reminders) {
 			const targetDate = DateValue.parseFromString(unit.targetDate);
-			
+
+			if (targetDate === null) {
+				return;
+			}
+
 			if (currentDay >= targetDate) {
 				await this.appendToDump(unit.message);
 			} else {
@@ -174,50 +182,54 @@ export default class HelloWorldPlugin extends Plugin {
 	}
 
 	async appendToDump(input: string) {
-		const dumpFile = this.app.vault.getAbstractFileByPath("Mind/dump.md");
-		await this.app.vault.append(dumpFile, '\n' + '\n' + input);
-	}
+		const dumpFile = this.app.vault.getAbstractFileByPath('Mind/dump.md');
 
+		if (dumpFile === null) {
+			return;
+		}
+
+		await this.app.vault.append(dumpFile as TFile, '\n' + '\n' + input);
+	}
 }
 
 export class DatePicker extends Modal {
-  result = new DateValue(new Date()).dateOnly().toString();
-  onSubmit: (result: string) => Promise<void>;
+	result = new DateValue(new Date()).dateOnly().toString();
+	onSubmit: (result: string) => Promise<void>;
 
-  constructor(app: App, onSubmit: (result: string) => Promise<void>) {
-    super(app);
-    this.onSubmit = onSubmit;
-  }
+	constructor(app: App, onSubmit: (result: string) => Promise<void>) {
+		super(app);
+		this.onSubmit = onSubmit;
+	}
 
-  onOpen() {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.createEl("h2", { text: "Set a reminder" });
+	onOpen() {
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.createEl('h2', { text: 'Set a reminder' });
 
-    new Setting(contentEl)
-      .setName("Date")
-      .setDesc("Set a date")
-      .addText((text) => {
-		text.inputEl.type = "date";
-        text
-          .setValue(new DateValue(new Date()).dateOnly().toString())
-          .onChange((value) => {
-            this.result = value;
-          })}
-      );
+		new Setting(contentEl)
+			.setName('Date')
+			.setDesc('Set a date')
+			.addText((text) => {
+				text.inputEl.type = 'date';
+				text.setValue(
+					new DateValue(new Date()).dateOnly().toString(),
+				).onChange((value) => {
+					this.result = value;
+				});
+			});
 
-    new Setting(contentEl).addButton((btn) =>
-      btn
-        .setButtonText("Submit")
-        .setCta()
-        .onClick(() => {
-          this.close();
-          this.onSubmit(this.result);
-        })
-      );
-  }
+		new Setting(contentEl).addButton((btn) =>
+			btn
+				.setButtonText('Submit')
+				.setCta()
+				.onClick(() => {
+					this.close();
+					this.onSubmit(this.result);
+				}),
+		);
+	}
 
-  onClose() {
-    this.contentEl.empty();
-  }
+	onClose() {
+		this.contentEl.empty();
+	}
 }

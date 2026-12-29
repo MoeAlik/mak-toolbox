@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-sample-plugin",
-	"version": "1.10.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"name": "mak-toolbox",
+	"version": "1.0.0",
+	"description": "Suite of obsidian tools from mak",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
@@ -18,7 +18,7 @@
 		"esbuild": "0.25.5",
 		"esbuild-svelte": "^0.9.5",
 		"eslint": "^9.39.4",
-		"eslint-plugin-obsidianmd": "^0.0.2",
+		"eslint-plugin-obsidianmd": "^0.6.0",
 		"globals": "^17.6.0",
 		"jiti": "^2.6.1",
 		"obsidian": "latest",
