@@ -1,4 +1,5 @@
 import {
+	App,
 	Editor,
 	MarkdownView,
 	MarkdownFileInfo,
@@ -20,13 +21,29 @@ interface ReminderData {
 	reminders: ReminderUnit[];
 }
 
+function getCurrentDate(): DateValue {
+	const formattedDate = window.moment().format('YYYY-MM-DDTHH:mm:ss');
+	const result = DateValue.parseFromString(formattedDate);
+
+	if (!result) {
+		throw new Error('Failed to parse current date');
+	}
+
+	return result.dateOnly();
+}
+
 const DefaultReminderData: Partial<ReminderData> = {
-	lastChecked: new DateValue(new Date()).dateOnly().toString(),
+	lastChecked: getCurrentDate().toString(),
 	reminders: [],
 };
 
 export default class ToolboxPlugin extends Plugin {
-	data: ReminderData;
+	data!: ReminderData;
+
+	ToolboxPlugin() {
+		this.data;
+		this.loadReminderData();
+	}
 
 	async onload() {
 		await this.loadReminderData();
@@ -38,15 +55,15 @@ export default class ToolboxPlugin extends Plugin {
 			id: 'status',
 			name: 'check reminder status',
 			editorCallback: async (
-				edtir: Editor,
+				_: Editor,
 				_ctx: MarkdownView | MarkdownFileInfo,
 			) => {
 				await this.loadReminderData();
 
+				let freshMessage = this.data.reminders.at(-1)?.message;
+
 				let mostRecentMsg =
-					this.data.reminders.length === 0
-						? '[]'
-						: this.data.reminders.at(-1).message;
+					this.data.reminders.length === 0 ? '[]' : freshMessage;
 
 				let msg = `Reminder Count: ${this.data.reminders.length}
 				Last Checked: ${this.data.lastChecked.toString()}
@@ -59,7 +76,7 @@ export default class ToolboxPlugin extends Plugin {
 			id: 'flush',
 			name: 'flush reminders',
 			editorCallback: async (
-				editor: Editor,
+				_: Editor,
 				_ctx: MarkdownView | MarkdownFileInfo,
 			) => {
 				await this.loadReminderData();
@@ -130,7 +147,7 @@ export default class ToolboxPlugin extends Plugin {
 	}
 
 	async checkReminders() {
-		let currentDay = new DateValue(new Date()).dateOnly();
+		let currentDay = getCurrentDate();
 		await this.runCheck(currentDay);
 	}
 
@@ -193,7 +210,7 @@ export default class ToolboxPlugin extends Plugin {
 }
 
 export class DatePicker extends Modal {
-	result = new DateValue(new Date()).dateOnly().toString();
+	result = getCurrentDate().toString();
 	onSubmit: (result: string) => Promise<void>;
 
 	constructor(app: App, onSubmit: (result: string) => Promise<void>) {
@@ -211,9 +228,7 @@ export class DatePicker extends Modal {
 			.setDesc('Set a date')
 			.addText((text) => {
 				text.inputEl.type = 'date';
-				text.setValue(
-					new DateValue(new Date()).dateOnly().toString(),
-				).onChange((value) => {
+				text.setValue(getCurrentDate().toString()).onChange((value) => {
 					this.result = value;
 				});
 			});
